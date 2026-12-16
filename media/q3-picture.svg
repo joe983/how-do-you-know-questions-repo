@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1b3d"/><stop offset="1" stop-color="#3d4d86"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a6e"/><stop offset="1" stop-color="#0f1a38"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="260" fill="url(#sky)"/>
+  <g fill="#fff"><circle cx="60" cy="40" r="2"/><circle cx="140" cy="90" r="2.5"/><circle cx="210" cy="30" r="2"/><circle cx="280" cy="70" r="3"/><circle cx="350" cy="25" r="2"/><circle cx="420" cy="60" r="2.5"/><circle cx="560" cy="40" r="2"/><circle cx="600" cy="110" r="3"/><circle cx="90" cy="150" r="2"/><circle cx="500" cy="150" r="2"/><circle cx="250" cy="140" r="2"/><circle cx="380" cy="120" r="2"/><circle cx="30" cy="100" r="2"/></g>
+  <circle cx="450" cy="110" r="95" fill="url(#glow)" opacity=".5"/><circle cx="450" cy="110" r="38" fill="#fff6d6"/><circle cx="438" cy="102" r="7" fill="#e8dfb8"/><circle cx="462" cy="124" r="5" fill="#e8dfb8"/>
+  <path d="M0 260q90-30 190-10t180-10 270 5v35H0z" fill="#1a2447"/>
+  <rect y="260" width="640" height="140" fill="url(#water)"/>
+  <!-- moon reflection -->
+  <g fill="#fff6d6" opacity=".55"><rect x="415" y="275" width="70" height="5" rx="2"/><rect x="425" y="292" width="50" height="5" rx="2"/><rect x="432" y="309" width="36" height="5" rx="2"/><rect x="438" y="326" width="24" height="4" rx="2"/></g>
+  <g stroke="#6d7cb8" stroke-width="2" opacity=".5" fill="none"><path d="M40 300q30-6 60 0t60 0M200 340q30-6 60 0t60 0M520 360q30-6 60 0"/></g>
+  <!-- little boat -->
+  <g><path d="M120 292h90l-14 22h-62z" fill="#3a2f2f"/><rect x="163" y="244" width="4" height="48" fill="#3a2f2f"/><path d="M167 248l36 38h-36z" fill="#e9e2c8"/></g>
+</svg>

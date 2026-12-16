@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you know?</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6478; --bg:#f6f4ee; --card:#fff; --accent:#2f5bd8; --line:#d9d5c8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Calibri, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:26px; line-height:1.35; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 24px 60px; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:28px 32px; }
+  h1 { font-size:38px; margin:0 0 14px; }
+  h2 { font-size:30px; margin:0 0 12px; }
+  .tag { display:inline-block; background:var(--accent); color:#fff; border-radius:10px; padding:6px 16px; font-weight:700; font-size:26px; }
+  .tagq { color:var(--muted); font-size:22px; margin:6px 0 18px; }
+  .frame { background:#eef2fe; border-left:6px solid var(--accent); padding:10px 16px; margin:16px 0; border-radius:8px; font-weight:700; }
+  .prompt { font-weight:700; margin:12px 0; }
+  .media { display:flex; gap:20px; flex-wrap:wrap; margin:14px 0; }
+  .media figure { margin:0; flex:1 1 300px; border:2px dashed var(--line); border-radius:12px; padding:12px; text-align:center; }
+  .media img { max-width:100%; max-height:260px; border-radius:8px; }
+  .media audio { width:100%; }
+  .missing { color:var(--muted); font-style:italic; padding:20px 0; }
+  button { font:inherit; font-weight:700; border:0; border-radius:12px; padding:12px 26px; background:var(--accent); color:#fff; cursor:pointer; margin:8px 10px 0 0; }
+  button.alt { background:#e7e5dd; color:var(--ink); }
+  button.choice { background:#fff; color:var(--ink); border:3px solid var(--accent); min-width:150px; }
+  button.choice.on { background:var(--accent); color:#fff; }
+  button:disabled { opacity:.4; cursor:default; }
+  textarea { width:100%; min-height:150px; font:inherit; padding:12px; border:2px solid var(--line); border-radius:12px; }
+  select, input[type=text] { font:inherit; padding:8px 12px; border:2px solid var(--line); border-radius:10px; }
+  .hint { color:var(--muted); font-size:22px; margin-top:8px; }
+  .before { background:#fff8e1; border:2px solid #f0d98a; border-radius:10px; padding:10px 14px; margin:12px 0; }
+  .bar { height:10px; background:#e7e5dd; border-radius:6px; margin-bottom:18px; overflow:hidden; }
+  .bar span { display:block; height:100%; background:var(--accent); }
+  .teacher { font-size:20px; color:var(--muted); margin-top:30px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><span id="bar" style="width:0%"></span></div>
+  <div class="card" id="screen"></div>
+  <div class="teacher" id="teacher"></div>
+</main>
+
+<script>
+/* =====================================================================
+   TEACHER SETTINGS - the only part you need to edit.
+   ===================================================================== */
+// 1. Paste the web app URL from your Google Apps Script here (see SETUP.md).
+//    Leave it empty to test: answers are then only saved as a file download.
+const SEND_TO = '';
+
+// 2. Which time is this? Change to 'end' for the end of the unit.
+//    You can also open the page with ?phase=end on the end of the address.
+const PHASE_DEFAULT = 'start';
+
+// 3. The questions. Wording, labels and prompts live here.
+//    Pictures go in a folder called "media" next to this file, audio too.
+//    Change the file names for the end of the unit, keep the wording.
+const CLASSES = ['5A','5B','5C','5D','5E','5F'];
+
+const LABELS = {
+  Causation:  'why is it like it is?',
+  Connection: 'how is it linked to other things?'
+};
+
+const EXAMPLE = {
+  label: 'Causation',
+  intro: 'Let us practise first. Look at the two pictures.',
+  media: [ { img: 'media/example-rain.svg', cap: 'Rainy street' }, { img: 'media/example-beach.svg', cap: 'Sunny beach' } ],
+  choose: 'Which looks colder?',
+  options: ['The rainy street', 'The sunny beach'],
+  how: 'I think it is colder because the people are wearing coats and holding umbrellas.',
+  why: 'That is because coats keep you warm, and people only wear them when it is cold.'
+};
+
+const QUESTIONS = [
+  { id:'Q1', label:'Causation',
+    media:[ { audio:'media/q1-A.wav', cap:'A' }, { audio:'media/q1-B.wav', cap:'B' } ],
+    choose:'Which one sounds more excited?', options:['A','B'] },
+  { id:'Q2', label:'Causation',
+    media:[ { img:'media/q2-picture.svg', cap:'The picture' }, { audio:'media/q2-A.wav', cap:'Music A' }, { audio:'media/q2-B.wav', cap:'Music B' } ],
+    choose:'Which music makes the picture feel more scary?', options:['A','B'],
+    howExtra:'What did the musician change?' },
+  { id:'Q3', label:'Connection',
+    media:[ { img:'media/q3-picture.svg', cap:'The picture' }, { audio:'media/q3-fits.wav', cap:'Music 1' }, { audio:'media/q3-clash.wav', cap:'Music 2' } ],
+    choose:'Do the picture and the music tell the same story, or a different story?', options:['Same','Different'] }
+];
+/* ===================================================================== */
+
+const params = new URLSearchParams(location.search);
+const PHASE = params.get('phase') || PHASE_DEFAULT;
+const state = { cls:'', code:Math.random().toString(36).slice(2,8), answers:[] };   // code: made automatically, never shown
+const steps = [];   // built in buildSteps()
+let at = 0;
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function mediaHtml(list){
+  return '<div class="media">' + list.map(m => {
+    if (m.img)   return `<figure><img src="${m.img}" alt="${esc(m.cap)}" onerror="this.outerHTML='<div class=missing>(picture: ${esc(m.img)})</div>'"><div>${esc(m.cap)}</div></figure>`;
+    if (m.audio) return `<figure><div class="prompt">${esc(m.cap)}</div><audio controls src="${m.audio}"></audio></figure>`;
+    return '';
+  }).join('') + '</div>';
+}
+function labelHtml(label){
+  return `<span class="tag">${esc(label)}</span><div class="tagq">${esc(label)}: ${esc(LABELS[label])}</div>`;
+}
+function frameHtml(){ return '<div class="frame">I think ___ because ___.</div>'; }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function micHint(){
+  return SR ? '<div><button class="alt" id="mic">&#127908; Press and talk</button><span class="hint" id="micst"> or type your answer</span></div>'
+            : '<div class="hint">Type your answer.</div>';
+}
+let rec = null;
+function wireMic(){
+  const b = document.getElementById('mic'); if (!b) return;
+  const txt = document.getElementById('txt'), st = document.getElementById('micst');
+  let on = false;
+  const stop = () => { on = false; b.textContent = '\u{1F3A4} Press and talk'; st.textContent = ' or type your answer'; if (rec) { try { rec.stop(); } catch(e){} } };
+  b.onclick = () => {
+    if (on) { stop(); return; }
+    rec = new SR(); rec.lang = 'en-GB'; rec.continuous = true; rec.interimResults = false;
+    rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) txt.value = (txt.value + ' ' + e.results[i][0].transcript).trim(); };
+    rec.onerror = () => { stop(); st.textContent = ' The microphone did not work. Please type.'; };
+    rec.onend = () => { if (on) stop(); };
+    try { rec.start(); on = true; b.textContent = '\u23F9 Stop'; st.textContent = ' Listening...'; } catch(e) { st.textContent = ' Please type.'; }
+  };
+}
+
+function buildSteps(){
+  steps.length = 0;
+  steps.push({ kind:'start' });
+  steps.push({ kind:'intro' });
+  // worked example
+  steps.push({ kind:'ex-choose' }, { kind:'ex-how' }, { kind:'ex-why' });
+  QUESTIONS.forEach((q,i) => {
+    steps.push({ kind:'choose', q:i }, { kind:'how', q:i }, { kind:'why', q:i });
+  });
+  steps.push({ kind:'done' });
+}
+
+function ans(i){ return state.answers[i] || (state.answers[i] = { choice:'', how:'', why:'', unsure:false }); }
+
+function render(){
+  const s = steps[at];
+  const el = document.getElementById('screen');
+  document.getElementById('bar').style.width = Math.round(100 * at / (steps.length-1)) + '%';
+  let h = '';
+  if (s.kind === 'start') {
+    h = `<h1>How do you know?</h1>
+      <p>Choose your class. Do not type your name.</p>
+      <p>Class: <select id="cls"><option value="">choose</option>${CLASSES.map(c=>`<option ${state.cls===c?'selected':''}>${c}</option>`).join('')}</select></p>
+            <button id="go">Start</button>`;
+  } else if (s.kind === 'intro') {
+    h = `<h2>First, a practice</h2>
+      <p>Each question has three parts:</p>
+      <p>1. <b>Choose.</b> &nbsp; 2. <b>How do you know?</b> &nbsp; 3. <b>Why is that?</b></p>
+      ${frameHtml()}
+      <p>There is no wrong answer to the choice. We want your reasons.</p>
+      <p class="hint">${SR ? 'You can talk or type your answers.' : 'You can type your answers.'}</p>
+      <button id="next">Next</button>`;
+  } else if (s.kind === 'ex-choose') {
+    h = `${labelHtml(EXAMPLE.label)}<h2>Practice</h2><p>${esc(EXAMPLE.intro)}</p>${mediaHtml(EXAMPLE.media)}
+      <div class="prompt">${esc(EXAMPLE.choose)}</div>
+      ${EXAMPLE.options.map(o=>`<button class="choice" disabled>${esc(o)}</button>`).join('')}
+      <p class="hint">Here is how someone might choose. Read on.</p><button id="next">Next</button>`;
+  } else if (s.kind === 'ex-how') {
+    h = `${labelHtml(EXAMPLE.label)}<h2>Practice: How do you know?</h2>
+      <div class="before">${esc(EXAMPLE.how)}</div>${frameHtml()}<button id="next">Next</button>`;
+  } else if (s.kind === 'ex-why') {
+    h = `${labelHtml(EXAMPLE.label)}<h2>Practice: Why is that?</h2>
+      <div class="before">${esc(EXAMPLE.how)}</div>
+      <div class="before">${esc(EXAMPLE.why)}</div>
+      <p>Now it is your turn.</p><button id="next">Start the questions</button>`;
+  } else if (s.kind === 'choose') {
+    const q = QUESTIONS[s.q]; const a = ans(s.q);
+    h = `${labelHtml(q.label)}<h2>Question ${s.q+1}</h2>${mediaHtml(q.media)}
+      <div class="prompt">${esc(q.choose)}</div>
+      ${q.options.map(o=>`<button class="choice ${a.choice===o?'on':''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}
+      <div><button id="next" ${a.choice?'':'disabled'}>Next</button></div>`;
+  } else if (s.kind === 'how') {
+    const q = QUESTIONS[s.q]; const a = ans(s.q);
+    h = `${labelHtml(q.label)}<h2>How do you know?</h2>
+      ${q.howExtra ? `<p>${esc(q.howExtra)}</p>` : ''}
+      <div class="before">You chose: <b>${esc(a.choice)}</b></div>${frameHtml()}
+      <textarea id="txt">${esc(a.how)}</textarea>${micHint()}
+      <div><button class="alt" id="back">Back</button><button id="next">Next</button></div>`;
+  } else if (s.kind === 'why') {
+    const q = QUESTIONS[s.q]; const a = ans(s.q);
+    h = `${labelHtml(q.label)}<h2>Why is that?</h2>
+      <div class="before">You said: ${esc(a.how || '(nothing)')}</div>
+      <textarea id="txt">${esc(a.why)}</textarea>${micHint()}
+      <div><button class="alt" id="back">Back</button><button id="next">Next</button><button class="alt" id="unsure">I am not sure</button></div>`;
+  } else if (s.kind === 'done') {
+    h = `<h1>Thank you!</h1><p id="status">Sending your answers...</p>`;
+  }
+  el.innerHTML = h;
+  wire(s);
+  const t = document.getElementById('teacher');
+  t.textContent = `Teacher: ${PHASE} of unit` + (SEND_TO ? '' : ' - test mode (no Google address set; answers download as a file).');
+  if (s.kind === 'done') submit();
+}
+
+function wire(s){
+  const $ = id => document.getElementById(id);
+  const go = n => { at = Math.max(0, Math.min(steps.length-1, at + n)); render(); };
+  if ($('next')) $('next').onclick = () => {
+    if (s.kind === 'how') ans(s.q).how = $('txt').value.trim();
+    if (s.kind === 'why') { ans(s.q).why = $('txt').value.trim(); ans(s.q).unsure = false; }
+    go(1);
+  };
+  if ($('back')) $('back').onclick = () => {
+    if (s.kind === 'how') ans(s.q).how = $('txt').value.trim();
+    if (s.kind === 'why') ans(s.q).why = $('txt').value.trim();
+    go(-1);
+  };
+  if ($('unsure')) $('unsure').onclick = () => { const a = ans(s.q); a.why = ''; a.unsure = true; go(1); };
+  if (s.kind === 'start') $('go').onclick = () => {
+    state.cls = $('cls').value;
+    if (!state.cls) { alert('Choose your class.'); return; }
+    go(1);
+  };
+  if (s.kind === 'choose') {
+    document.querySelectorAll('button.choice').forEach(b => b.onclick = () => { ans(s.q).choice = b.dataset.o; render(); });
+  }
+  wireMic();
+  if ($('txt')) $('txt').focus();
+}
+
+function rows(){
+  const when = new Date().toISOString();
+  return QUESTIONS.map((q,i) => {
+    const a = ans(i);
+    return { when, phase:PHASE, cls:state.cls, code:state.code, qid:q.id, label:q.label,
+             choice:a.choice, how:a.how, why:a.why, whyUnsure:a.unsure ? 'yes' : '' };
+  });
+}
+
+function download(data){
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `answers-${PHASE}-${state.cls}-${state.code}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function submit(){
+  const data = rows();
+  const st = document.getElementById('status');
+  if (!SEND_TO) { download(data); st.textContent = 'Test mode: your answers were saved as a file on this computer.'; return; }
+  try {
+    await fetch(SEND_TO, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(data) });
+    st.textContent = 'Your answers are sent. You can close this page.';
+  } catch (e) {
+    download(data);
+    st.textContent = 'Could not send, so your answers were saved as a file. Tell your teacher.';
+  }
+}
+
+buildSteps();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa8ee"/><stop offset="1" stop-color="#bfe6fb"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8fc9"/><stop offset="1" stop-color="#58c3dd"/></linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="520" cy="75" r="42" fill="#ffd93b"/>
+  <g stroke="#ffd93b" stroke-width="6" stroke-linecap="round"><path d="M520 12v-6M520 144v6M457 75h-6M583 75h6M476 31l-4-4M564 119l4 4M564 31l4-4M476 119l-4 4"/></g>
+  <ellipse cx="150" cy="80" rx="60" ry="16" fill="#fff" opacity=".9"/><ellipse cx="195" cy="68" rx="40" ry="14" fill="#fff" opacity=".9"/>
+  <rect y="190" width="640" height="90" fill="url(#sea)"/>
+  <path d="M0 215q40-12 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/>
+  <path d="M0 250q40-12 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0" fill="none" stroke="#fff" stroke-width="3" opacity=".4"/>
+  <path d="M0 275q160-30 320-6t320-3v140H0z" fill="#f2d79b"/>
+  <!-- umbrella -->
+  <path d="M90 270a70 55 0 0 1 140 0z" fill="#e94f64"/><path d="M90 270a70 55 0 0 1 35-48l-10 48zM160 215l-5 55h30z" fill="#fff" opacity=".85"/>
+  <rect x="158" y="270" width="5" height="70" fill="#6b4a2b"/>
+  <!-- child in swimsuit -->
+  <g><circle cx="400" cy="300" r="14" fill="#e8b98f"/><rect x="386" y="314" width="28" height="30" rx="7" fill="#ff9f1c"/><rect x="388" y="342" width="9" height="22" fill="#e8b98f"/><rect x="403" y="342" width="9" height="22" fill="#e8b98f"/></g>
+  <!-- ball + towel -->
+  <circle cx="480" cy="350" r="18" fill="#fff"/><path d="M480 332a18 18 0 0 1 0 36M462 350h36" stroke="#2f7de1" stroke-width="5" fill="none"/>
+  <rect x="230" y="330" width="90" height="40" rx="4" fill="#33a37f" transform="rotate(-6 275 350)"/>
+</svg>
